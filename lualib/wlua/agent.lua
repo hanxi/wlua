@@ -98,12 +98,12 @@ function SOCKET.request(id, addr)
     end
 end
 
-function CMD.open(_protocol, _agent_id)
+function CMD.open(new_protocol, new_agent_id)
     if opened then
         return
     end
-    protocol = _protocol
-    agent_id = _agent_id
+    protocol = new_protocol
+    agent_id = new_agent_id
 
     log.info("Open wlua agent. protocol:", protocol, ", agent_id:", agent_id)
     local agent_name = string.format(".wlua_agent_%s_%s", protocol, agent_id)
@@ -130,8 +130,8 @@ local function dispatch_socket(subcmd, id, ...)
 end
 
 local M = {}
-function M.run(_app)
-    app = _app
+function M.run(application)
+    app = application
     skynet.start(function()
         skynet.dispatch("lua", function (_, _, cmd, subcmd, ...)
             if cmd == "socket" then

@@ -1,11 +1,11 @@
-local wlua_agent = require "wlua.agent"
-local wlua_methods = require "wlua.methods"
-local wlua_routergroup = require "wlua.routergroup"
-local log = require "log"
-local rax = require "rax"
-local logger = require "middleware.logger"
+local wlua_agent = require("wlua.agent")
+local wlua_methods = require("wlua.methods")
+local wlua_routergroup = require("wlua.routergroup")
+local log = require("log")
+local rax = require("rax")
+local logger = require("middleware.logger")
 
-local M = { VERSION = '0.0.2' }
+local M = { VERSION = "0.0.2" }
 local mt = { __index = M }
 
 function M:new()
@@ -15,7 +15,7 @@ function M:new()
         all_no_route = {},
     }
     log.debug("wlua new.")
-    instance.routergroup = wlua_routergroup:new(instance, '/')
+    instance.routergroup = wlua_routergroup:new(instance, "/")
     return setmetatable(instance, mt)
 end
 
@@ -26,7 +26,7 @@ function M:default()
 end
 
 function M:set_no_route(...)
-    self.no_route = {...}
+    self.no_route = { ... }
     self:reset_no_route()
 end
 
@@ -36,6 +36,9 @@ end
 
 function M:run()
     self.router:compile()
+    if log.is_debug() then
+        self.router:dump()
+    end
     wlua_agent.run(self)
 end
 
@@ -57,9 +60,9 @@ end
 
 -- M:get(path, handle1, handle2, ...)
 -- M:post(path, handle1, handle2, ...)
-for method,_ in pairs(wlua_methods) do
+for method, _ in pairs(wlua_methods) do
     local l_name = string.lower(method)
-    M[l_name] = function (self, path, ...)
+    M[l_name] = function(self, path, ...)
         self.routergroup:handle(method, path, ...)
     end
 end

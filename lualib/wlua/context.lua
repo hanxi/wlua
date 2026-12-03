@@ -1,7 +1,7 @@
-local log = require "log"
-local wlua_request = require "wlua.request"
-local wlua_response = require "wlua.response"
-local util_file = require "util.file"
+local log = require("log")
+local wlua_request = require("wlua.request")
+local wlua_response = require("wlua.response")
+local util_file = require("util.file")
 
 local M = {}
 local mt = { __index = M }
@@ -16,10 +16,6 @@ function M:new(app, id, interface, addr)
 
     local handlers, params = app.router:match(req.path, req.method)
     log.debug("wlua context new. path:", req.path, ", method:", req.method, ", params:", params)
-
-    if log.is_debug() then
-        app.router:dump()
-    end
 
     local found = false
     if handlers then
