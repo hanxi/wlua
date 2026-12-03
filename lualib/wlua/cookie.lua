@@ -20,11 +20,6 @@ if not ok then
     new_tab = function () return {} end
 end
 
-local _ok, clear_tab = pcall(require, "table.clear")
-if not _ok then
-    clear_tab = function(tab) for k, _ in pairs(tab) do tab[k] = nil end end
-end
-
 local _M = new_tab(0, 2)
 
 _M._VERSION = '0.01'
@@ -99,7 +94,6 @@ function _M.new(self, c)
     local _cookie = c.req.headers["cookie"]
     return setmetatable({
         _cookie = _cookie,
-        set_cookie_table = new_tab(4, 0),
         _context = c,
     },
     { __index = self })
@@ -175,33 +169,22 @@ function _M.set(self, cookie)
 
     local set_cookie = self._context.res:get_header('Set-Cookie')
     local set_cookie_type = type(set_cookie)
-    local t = self.set_cookie_table
-    clear_tab(t)
 
     if set_cookie_type == "string" then
-        -- only one cookie has been setted
         if set_cookie ~= cookie_str then
-            t[1] = set_cookie
-            t[2] = cookie_str
-            self._context.res:set_header('Set-Cookie', t)
+            self._context.res:set_header('Set-Cookie', { set_cookie, cookie_str })
         end
     elseif set_cookie_type == "table" then
-        -- more than one cookies has been setted
-        local size = #set_cookie
-
-        -- we can not set cookie like set_cookie[3] = val
-        -- so create a new table, copy all the values, and then set it back
-        for i=1, size do
-            t[i] = set_cookie[i]
-            if t[i] == cookie_str then
-                -- new cookie is duplicated
+        for _, value in ipairs(set_cookie) do
+            if value == cookie_str then
                 return true
             end
         end
+        local size = #set_cookie
+        local t = table.move(set_cookie, 1, size, 1, {})
         t[size + 1] = cookie_str
         self._context.res:set_header('Set-Cookie', t)
     else
-        -- no cookie has been setted
         self._context.res:set_header('Set-Cookie', cookie_str)
     end
     return true

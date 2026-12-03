@@ -43,7 +43,7 @@ So, need `/usr/local/bin` in `$PATH` .
 
 ## Tests
 
-Run `make check` with Luacheck installed. Run `make test` to check Lua 5.5 syntax, run the lua-rax tests, and exercise an installed wlua app over HTTP with curl. [GitHub Actions](.github/workflows/test.yml) runs both targets.
+Run `make check` with Luacheck installed. Run `make test` to check Lua 5.5 syntax, run the wlua and lua-rax tests, and exercise an installed wlua app over HTTP with curl. Each `tests/*.test.lua` file runs in its own process using the Lua interpreter bundled with Skynet and standard Lua assertions. [GitHub Actions](.github/workflows/test.yml) runs both targets.
 
 ## Features
 

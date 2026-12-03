@@ -54,7 +54,7 @@ make install WLUA_HOME=/usr/local/wlua WLUA_BIN=/usr/local/bin/wlua
 
 ## 测试
 
-安装 Luacheck 后运行 `make check`。运行 `make test` 检查 Lua 5.5 语法、执行 lua-rax 测试，并用 curl 验证安装后的 wlua 服务。[GitHub Actions](.github/workflows/test.yml) 会运行这两个目标。
+安装 Luacheck 后运行 `make check`。运行 `make test` 检查 Lua 5.5 语法、执行 wlua 和 lua-rax 测试，并用 curl 验证安装后的 wlua 服务。`tests/*.test.lua` 中的每个文件都在独立进程中使用 Skynet 自带的 Lua 解释器和 Lua 原生断言运行。[GitHub Actions](.github/workflows/test.yml) 会运行这两个目标。
 
 ## 快速开始
 

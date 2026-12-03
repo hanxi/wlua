@@ -7,12 +7,12 @@ local M = {}
 local mt = { __index = M }
 
 function M:new(app, id, interface, addr)
-    local req = wlua_request:new(id, interface)
+    local req, status = wlua_request:new(id, interface)
     if not req then
-        return
+        return nil, status
     end
 
-    local res = wlua_response:new(id, interface)
+    local res = wlua_response:new(id, interface, req.method)
 
     local handlers, params = app.router:match(req.path, req.method)
     log.debug("wlua context new. path:", req.path, ", method:", req.method, ", params:", params)

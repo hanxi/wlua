@@ -40,7 +40,7 @@ cleanall: clean
 	cd skynet && make cleanall
 
 check:
-	$(LUACHECK) lualib service demo --exclude-files lualib/rax.lua --ignore 212/self
+	$(LUACHECK) lualib service demo tests --exclude-files lualib/rax.lua --ignore 212/self
 
 WLUA_BIN := /usr/local/bin/wlua
 WLUA_HOME := /usr/local/wlua
@@ -49,7 +49,11 @@ install: 3rd
 
 test: 3rd
 	"$(SKYNET_LUA_DIR)/lua" -e 'assert(_VERSION == "Lua 5.5")'
-	find lualib service demo -name '*.lua' -exec "$(SKYNET_LUA_DIR)/luac" -p {} +
+	find lualib service demo tests -name '*.lua' -exec "$(SKYNET_LUA_DIR)/luac" -p {} +
+	@set -e; for test in tests/*.test.lua; do \
+		LUA_PATH='tests/?.lua;lualib/?.lua;skynet/lualib/?.lua;;' LUA_CPATH='luaclib/?.so;;' \
+			"$(SKYNET_LUA_DIR)/lua" "$$test"; \
+	done
 	$(MAKE) -C 3rd/lua-rax test LUA="$(SKYNET_LUA_DIR)/lua" LUA_INCLUDE_DIR="$(SKYNET_LUA_DIR)"
 	bash tests/smoke.sh
 

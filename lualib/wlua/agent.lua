@@ -3,6 +3,7 @@ local socket = require "skynet.socket"
 local sockethelper = require "http.sockethelper"
 local log = require "log"
 local wlua_context = require "wlua.context"
+local wlua_response = require "wlua.response"
 
 local traceback = debug.traceback
 local xpcall = xpcall
@@ -19,21 +20,27 @@ local default_404_body = "404 page not found"
 
 local function handle_request(id, interface, addr)
     log.debug("handle_request. addr:", addr, ", id:", id)
-    local c = wlua_context:new(app, id, interface, addr)
+    local c, status = wlua_context:new(app, id, interface, addr)
     if not c then
-        log.warn("handle_request failed. addr:", addr, ", id:", id)
+        if status then
+            wlua_response:new(id, interface):send("", status)
+        end
         return
     end
 
+    local res = c.res
     if c.found then
         c:next()
-        if c.found then
+        if c.found or res.written then
             return
         end
+        -- The matched route already ran its middleware.
+        c.handlers = app.no_route
+    else
+        c.handlers = app.all_no_route
     end
 
-    c.handlers = app.all_no_route
-    local res = c.res
+    c.index = 0
     res.status = 404
     c:next()
 
