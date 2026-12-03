@@ -80,7 +80,8 @@ WINDOWS_LUA_LIB = -L"$(SKYNET_LUA_DIR)" -llua54
 
 windows:
 	git submodule update --init skynet 3rd/lua-cjson 3rd/lua-rax
-	$(MAKE) -C skynet mingw CC="$(WINDOWS_CC)" AR="$(WINDOWS_AR)" RANLIB="$(WINDOWS_RANLIB)"
+	$(MAKE) -C skynet -f mingw.mk -f ../src/skynet_mingw.mk all PLAT=mingw \
+		CC="$(WINDOWS_CC)" AR="$(WINDOWS_AR)" RANLIB="$(WINDOWS_RANLIB)"
 	mkdir -p luaclib
 	$(WINDOWS_CC) $(WINDOWS_FLAGS) -o luaclib/wlua_os.so src/wlua_os.c $(WINDOWS_LUA_LIB)
 	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DDISABLE_INVALID_NUMBERS -Wl,--export-all-symbols \
