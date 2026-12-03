@@ -7,7 +7,7 @@ local fs = require "wlua.platform"
 local native = require "wlua_os"
 local control = require "wlua.control"
 local home = fs.absolute(root)
-local version = "0.0.2"
+local version = "0.1.0"
 
 local function usage()
     print([[

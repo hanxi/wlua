@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y \
 FROM ubuntu:22.04
 
 LABEL maintainer="im.hanxi@gmail.com"
-LABEL version="0.0.2"
+LABEL version="0.1.0"
 LABEL description="This is Docker Image for wlua"
 
 RUN apt-get update && apt-get install -y \
