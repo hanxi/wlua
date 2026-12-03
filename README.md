@@ -21,11 +21,11 @@ app:run()
 
 ## Installation
 
-### Dependent library
+### Requirements
 
-Build [skynet](https://github.com/cloudwu/skynet/wiki/Build) need `gcc 4.9+` .
+wlua runs on the Lua 5.5.1 runtime bundled with the pinned [Skynet](https://github.com/cloudwu/skynet/tree/a2c00da0ac206cbcc11793fd0e8fd7ea459aa70f) submodule. On Linux, install Git, a C toolchain, Make, Autoconf, and the OpenSSL development headers. The build compiles the bundled C modules using Skynet's Lua headers. Rebuild any native modules in your application for Lua 5.5 before upgrading.
 
-Then install use this commond:
+Build and install with the following commands.
 
 ```bash
 git clone https://github.com/hanxi/wlua
@@ -40,6 +40,10 @@ make install WLUA_HOME=/usr/local/wlua WLUA_BIN=/usr/local/bin/wlua
 ```
 
 So, need `/usr/local/bin` in `$PATH` .
+
+## Tests
+
+Run `make check` with Luacheck installed. Run `make test` to check Lua 5.5 syntax, run the lua-rax tests, and exercise an installed wlua app over HTTP with curl. [GitHub Actions](.github/workflows/test.yml) runs both targets.
 
 ## Features
 

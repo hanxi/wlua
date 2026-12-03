@@ -34,7 +34,7 @@ app:run()
 
 ### 依赖
 
-编译 [skynet] 需要 gcc 4.9+ 版本.
+wlua 使用固定版本的 [Skynet](https://github.com/cloudwu/skynet/tree/a2c00da0ac206cbcc11793fd0e8fd7ea459aa70f) 内置的 Lua 5.5.1。Linux 构建需要 Git、C 工具链、Make、Autoconf 和 OpenSSL 开发头文件。自带的 C 模块使用 Skynet 的 Lua 头文件编译。升级前，请用 Lua 5.5 重新编译应用自己的 Lua C 模块。
 
 然后用下面的命令编译 [wlua]:
 
@@ -51,6 +51,10 @@ make install WLUA_HOME=/usr/local/wlua WLUA_BIN=/usr/local/bin/wlua
 ```
 
 所以需要 `/usr/local/bin` 目录在 `$PATH` 路径里。
+
+## 测试
+
+安装 Luacheck 后运行 `make check`。运行 `make test` 检查 Lua 5.5 语法、执行 lua-rax 测试，并用 curl 验证安装后的 wlua 服务。[GitHub Actions](.github/workflows/test.yml) 会运行这两个目标。
 
 ## 快速开始
 

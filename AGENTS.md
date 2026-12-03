@@ -18,7 +18,7 @@ Use four spaces for Lua indentation and follow adjacent code for spacing and quo
 
 ## Testing
 
-The repository has no automated test suite or coverage threshold. Run `make check`, then exercise behavior changes through a scaffolded app. With the CLI installed, run `wlua new wlua_demo`, enter `wlua_demo/`, and run `wlua start`. Use `curl -i http://localhost:8081/` to check for HTTP 200 and `Hello wlua!`. Run `wlua stop` when finished.
+Run `make check` and `make test`, as GitHub Actions does. The tests use the Lua 5.5 runtime bundled with Skynet, run the lua-rax suite, and exercise an installed wlua app over HTTP with curl. To verify app-specific changes, run `wlua new wlua_demo`, enter `wlua_demo/`, and run `wlua start`. Use `curl -i http://localhost:8081/` to check for HTTP 200. Run `wlua stop` when finished.
 
 ## Commits and Pull Requests
 

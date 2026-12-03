@@ -7,8 +7,18 @@ local log = require "log"
 
 local sfind = string.find
 local setmetatable = setmetatable
-local parse_query = urllib.parse_query
 local parse_url = urllib.parse
+
+local function parse_query(value)
+    local params = urllib.parse_query(value)
+    -- wlua exposes the last value when a query or form field occurs more than once.
+    for key, field in pairs(params) do
+        if type(field) == "table" then
+            params[key] = field[#field]
+        end
+    end
+    return params
+end
 
 -- limit request body size
 local max_request_body_size = config.get("wlua_max_request_body_size", 1024 * 1024)
