@@ -1,182 +1,96 @@
 # wlua
 
-[![GitHub actions](https://github.com/hanxi/wlua/actions/workflows/docker-publish.yml/badge.svg?branch=main)](https://github.com/hanxi/wlua/actions)
+[![Build](https://github.com/hanxi/wlua/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/hanxi/wlua/actions/workflows/test.yml)
 [![GitHub release](https://img.shields.io/github/release/hanxi/wlua.svg)](https://github.com/hanxi/wlua/releases/latest)
-[![license](https://img.shields.io/github/license/hanxi/wlua.svg)](https://github.com/hanxi/wlua/blob/master/LICENSE)
+[![License](https://img.shields.io/github/license/hanxi/wlua.svg)](LICENSE)
 
-<a href="./README_zh.md" style="font-size:13px">中文</a> <a href="./README.md" style="font-size:13px">English</a>
+[简体中文](README_zh.md)
 
-wlua is a web framework for Lua that is as simple as it is powerful.
+wlua is a Lua web framework built on [Skynet](https://github.com/cloudwu/skynet). It provides HTTP routing, route groups, middleware, and helpers for JSON, cookies, and static files.
+
+## Installation
+
+wlua uses Lua 5.5.1 from the pinned [Skynet submodule](https://github.com/cloudwu/skynet/tree/a2c00da0ac206cbcc11793fd0e8fd7ea459aa70f). On Linux, install Git, a C toolchain, Make, Autoconf, and the OpenSSL development headers. The build uses Skynet's Lua headers for the bundled C modules. Rebuild any Lua C modules in your application for Lua 5.5 before upgrading.
+
+```sh
+git clone https://github.com/hanxi/wlua.git
+cd wlua
+sudo make install
+```
+
+The defaults are `WLUA_HOME=/usr/local/wlua` and `WLUA_BIN=/usr/local/bin/wlua`. Set these Make variables to use custom paths, and put the directory containing the `wlua` command on your `PATH`.
+
+```sh
+make install WLUA_HOME=/usr/local/wlua WLUA_BIN=/usr/local/bin/wlua
+```
+
+## Quick start
+
+Generate an app and send it a request. The scaffold listens on port `8081` and returns `Hello wlua!`.
+
+```sh
+wlua new wlua_demo
+cd wlua_demo
+wlua start
+curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8081/
+wlua stop
+```
+
+The scaffold's `app/main.lua` registers a route and starts an HTTP agent. `wlua:default()` includes logging middleware. App settings live in `conf/wlua.conf`.
 
 ```lua
 local wlua = require "wlua"
 local app = wlua:default()
 
-app:get("/", function (c)
+app:get("/", function(c)
     c:send("Hello wlua!")
 end)
 
 app:run()
 ```
 
-## Installation
+Routes use [lua-rax](3rd/lua-rax). A route like `/users/:id` captures a path segment in `c.params.id`. See the [lua-rax routing rules](https://github.com/hanxi/lua-rax/blob/main/README_en.md) for wildcard syntax and matching order.
 
-### Requirements
+## Examples
 
-wlua runs on the Lua 5.5.1 runtime bundled with the pinned [Skynet](https://github.com/cloudwu/skynet/tree/a2c00da0ac206cbcc11793fd0e8fd7ea459aa70f) submodule. On Linux, install Git, a C toolchain, Make, Autoconf, and the OpenSSL development headers. The build compiles the bundled C modules using Skynet's Lua headers. Rebuild any native modules in your application for Lua 5.5 before upgrading.
+From the wlua repository root, initialize the [examples](examples) submodule and run the hello app.
 
-Build and install with the following commands.
-
-```bash
-git clone https://github.com/hanxi/wlua
-cd wlua
-sudo make install
+```sh
+git submodule update --init examples
+cd examples/hello
+wlua start
+curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8081/
+wlua stop
 ```
 
-`WLUA_HOME` and `WLUA_BIN` are supported by Makefile, so the following command could be used to customize installation, default `WLUA_HOME` is `/usr/local/wlua` and `WLUA_BIN` is `/usr/local/bin/wlua` :
+Each example listens on `127.0.0.1:8081`. Run one at a time. If you used a custom installation path, export `WLUA_DIR` with the value you used for `WLUA_HOME` before starting an example.
 
-```bash
-make install WLUA_HOME=/usr/local/wlua WLUA_BIN=/usr/local/bin/wlua
+| Directory | Topics |
+| --- | --- |
+| `hello` | Minimal app, reload, and stop |
+| `methods` | GET, POST, PUT, PATCH, DELETE, HEAD, and OPTIONS |
+| `request` | Path and query parameters, URL-encoded forms, JSON, and file uploads |
+| `routing` | An app without default middleware, route groups, and custom middleware |
+| `files` | Static routes and file responses |
+| `cookies` | Setting and reading a cookie |
+| `skynet` | A native Skynet service and a periodic timer |
+
+The example guides include the source and `curl` commands. [English](https://github.com/hanxi/wlua-examples/blob/main/README.md) · [简体中文](https://github.com/hanxi/wlua-examples/blob/main/README_zh.md)
+
+To adopt a newer revision, run the following from the wlua repository root. Review the new revision, then commit the updated `examples` reference in wlua.
+
+```sh
+git submodule update --remote examples
+git add examples
 ```
-
-So, need `/usr/local/bin` in `$PATH` .
 
 ## Tests
 
-Run `make check` with Luacheck installed. Run `make test` to check Lua 5.5 syntax, run the wlua and lua-rax tests, and exercise an installed wlua app over HTTP with curl. Each `tests/*.test.lua` file runs in its own process using the Lua interpreter bundled with Skynet and standard Lua assertions. [GitHub Actions](.github/workflows/test.yml) runs both targets.
+Install Luacheck and run `make check`. With curl installed, run `make test` to check Lua 5.5 syntax, run the wlua and lua-rax tests, and exercise an installed wlua app over HTTP. Each `tests/*.test.lua` file runs in a separate process using Skynet's Lua interpreter. [Test workflow](.github/workflows/test.yml)
 
-## Features
+## Related projects
 
-- Routing use [lua-rax]
-- Middleware support
-- Group router support
-- Easy to build HTTP APIs, web site, or single page applications
-
-
-## Quick Start
-A quick way to get started with wlua is to utilize the executable cli tool `wlua` to generate an scaffold application.
-
-`wlua` commond is installed with wlua framework. it looks like:
-
-```bash
-$ wlua help
-wlua 0.0.2, a web framework for Lua that is as simple as it is powerful.
-
-Usage: wlua COMMAND [OPTIONS]
-
-Commands:
- new <name>    Create a new application
- start         Start the server
- stop          Stop the server
- reload        Reload the server
- version       Show version of wlua
- help          Show help tips
-```
-
-Create app:
-
-```bash
-$ wlua new wlua_demo
-```
-
-Start server:
-
-```
-$ cd wlua_demo
-$ wlua start
-```
-
-Visit <http://localhost:8081> . Or use `curl` test:
-
-```bash
-curl -i http://localhost:8081
-```
-
-## API Examples
-
-More examples in [wlua-examples](https://github.com/hanxi/wlua-examples)
-
-### Using GET, POST, PUT, PATCH, DELETE and OPTIONS
-
-```lua
-local wlua = require "wlua"
-
--- Creates a wlua router with default logger middleware.
-local app = wlua:default()
-
-app:get("/someget", function (c)
-    c:send("someget")
-end)
-
-app:post("/somepost", function (c)
-    c:send("somepost")
-end)
-
-app:put("/someput", function (c)
-    c:send("someput")
-end)
-
-app:delete("/somedelete", function (c)
-    c:send("somedelete")
-end)
-
-app:patch("/somepatch", function (c)
-    c:send("somepatch")
-end)
-
-app:head("/somehead", function (c)
-    c:send("somehead")
-end)
-
-app:options("/someoptions", function (c)
-    c:send("someoptions")
-end)
-
--- By default it serves on :8081
-app:run()
-```
-
-### Parameters in path
-
-### Querystring parameters
-
-### Urlencoded Form
-
-### Another example: query + post form
-
-### Post JSON
-
-### Upload files
-
-### Grouping routes
-
-### Blank Wlua without middleware by default
-
-### Using middleware
-
-### JSON rendering
-
-### Serving static files
-
-### Serving data from file
-
-### Custom Middleware
-
-### Graceful shutdown or reload
-
-### Set and get a cookie
-
-### origin skynet service
-
-use skynet service_provider create uniqservice
-
-#### timer task
-
-## Other
-
-- More test in demo: <https://github.com/hanxi/wlua-demo>
-- Try wlua with docker compose: <https://github.com/hanxi/docker-compose-wlua>
-- More page in blog: <http://blog.hanxi.cc/p/74/>
-- A tools for monitor skyent cluster <https://github.com/hanxi/skynet-admin>
-
-[lua-rax]: https://github.com/hanxi/lua-rax
+- [wlua-demo](https://github.com/hanxi/wlua-demo)
+- [Docker Compose example](https://github.com/hanxi/docker-compose-wlua)
+- [wlua blog post](http://blog.hanxi.cc/p/74/)
+- [skynet-admin](https://github.com/hanxi/skynet-admin)

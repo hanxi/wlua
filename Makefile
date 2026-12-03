@@ -19,7 +19,7 @@ lua-rax:
 	install -D -m 0644 3rd/lua-rax/rax.lua "$(LUA_RAX_OUTPUT_DIR)/lualib/rax.lua"
 
 skynet:
-	git submodule update --init --recursive
+	git submodule update --init --recursive skynet 3rd/lua-cjson 3rd/lua-rax
 	@set -e; \
 	revision=$$(git -C skynet rev-parse HEAD); \
 	if [ "$$revision" != "$$(cat $(SKYNET_REVISION_FILE) 2>/dev/null || true)" ]; then \
