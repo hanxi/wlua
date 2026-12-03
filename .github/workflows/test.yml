@@ -52,6 +52,7 @@ jobs:
 
       - name: Build and archive portable bundle
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           make -j2 windows-install
           cd dist
           zip -qr ../wlua-windows-x64.zip wlua
