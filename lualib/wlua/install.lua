@@ -28,9 +28,9 @@ local function manifest(home)
     return entries
 end
 
-local function launcher(home, entry)
+local function launcher(home, windows, entry)
     entry = entry or cli_name
-    if fs.windows then
+    if windows then
         return '@echo off\r\n"%~dp0..\\skynet\\3rd\\lua\\lua.exe" "%~dp0..\\' .. entry .. '" %*\r\n'
     end
     local quoted = "'" .. home:gsub("'", "'\\''") .. "'"
@@ -38,8 +38,8 @@ local function launcher(home, entry)
         .. '\nexec "$wlua_home/skynet/3rd/lua/lua" "$wlua_home/' .. entry .. '" "$@"\n'
 end
 
-local function launcher_path(home, bin)
-    return fs.windows and (home .. "/bin/wlua.cmd") or fs.absolute(assert(bin, "missing launcher path"))
+local function launcher_path(home, bin, windows)
+    return windows and (home .. "/bin/wlua.cmd") or fs.absolute(assert(bin, "missing launcher path"))
 end
 
 local function remove_file(home, name)
@@ -53,16 +53,16 @@ local function remove_file(home, name)
     end
 end
 
-function M.install(source, home, bin)
+function M.install(source, home, bin, windows)
     home = fs.absolute(home):gsub("/+$", "")
     assert(home ~= "" and not home:match("^%a:$"), "installation requires a dedicated directory")
-    bin = launcher_path(home, bin)
+    bin = launcher_path(home, bin, windows)
     assert(source ~= home, "the installation directory must differ from the source directory")
     local files = {
         cli_name, "LICENSE", "skynet/LICENSE", "skynet/3rd/lua/lua.h",
         "3rd/lua-cjson/LICENSE", "3rd/lua-rax/LICENSE",
     }
-    if not fs.windows then
+    if not windows then
         files[#files + 1] = "skynet/3rd/jemalloc/COPYING"
     end
     for _, dir in ipairs({ "conf", "service", "templates", "lualib", "skynet/lualib", "skynet/service" }) do
@@ -71,11 +71,11 @@ function M.install(source, home, bin)
     for _, dir in ipairs({ "luaclib", "skynet/luaclib", "skynet/cservice" }) do
         collect(source, dir, files, "%.so$")
     end
-    local extension = fs.windows and ".exe" or ""
+    local extension = windows and ".exe" or ""
     for _, program in ipairs({ "skynet/skynet", "skynet/3rd/lua/lua" }) do
         files[#files + 1] = program .. extension
     end
-    if fs.windows then
+    if windows then
         for _, dll in ipairs({ "skynet/lua54.dll", "skynet/skynet.dll", "skynet/3rd/lua/lua54.dll" }) do
             files[#files + 1] = dll
         end
@@ -88,10 +88,10 @@ function M.install(source, home, bin)
     fs.mkdir_p(home)
     local _ <close> = control.acquire(home .. "/.wlua-install.lock", control.timeout)
     local previous = manifest(home)
-    local script = launcher(home)
+    local script = launcher(home, windows)
     local bin_kind = fs.kind(bin)
     local current_launcher = bin_kind == "file" and fs.read(bin)
-    local previous_launcher = previous.wlua and current_launcher == launcher(home, "wlua")
+    local previous_launcher = previous.wlua and current_launcher == launcher(home, windows, "wlua")
     assert(not bin_kind or current_launcher == script or previous_launcher, "launcher already exists: " .. bin)
     for _, name in ipairs(files) do
         local path = home .. "/" .. name
@@ -118,7 +118,9 @@ function M.install(source, home, bin)
     end
     fs.mkdir_p(fs.dirname(bin))
     fs.atomic_write(bin, script)
-    assert(native.executable(bin))
+    if not windows then
+        assert(native.executable(bin))
+    end
     for name in pairs(previous) do
         remove_file(home, name)
     end
@@ -130,13 +132,14 @@ function M.uninstall(home, bin)
     if not fs.kind(home .. manifest_name) then
         return
     end
-    bin = launcher_path(home, bin)
+    bin = launcher_path(home, bin, fs.windows)
     do
         local _ <close> = control.acquire(home .. "/.wlua-install.lock", control.timeout)
         local files = manifest(home)
         if fs.kind(bin) == "file" then
             local current_launcher = fs.read(bin)
-            if current_launcher == launcher(home) or (files.wlua and current_launcher == launcher(home, "wlua")) then
+            local previous_launcher = files.wlua and current_launcher == launcher(home, fs.windows, "wlua")
+            if current_launcher == launcher(home, fs.windows) or previous_launcher then
                 assert(os.remove(bin))
             end
         end

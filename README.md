@@ -34,7 +34,7 @@ Download `wlua-windows-x64.zip` from [Releases](https://github.com/hanxi/wlua/re
 
 The `wlua` command runs `wlua_cli.lua` with Skynet’s Lua interpreter.
 
-To build the bundle contents yourself, install `git`, `make`, and `mingw-w64-ucrt-x86_64-gcc` in MSYS2 UCRT64, then run `make windows-install` in a clean Windows checkout. The result is in `dist/wlua`. Use a separate checkout from any Linux build. To uninstall, remove the extracted `bin` from `PATH` and delete the extracted bundle.
+To cross-compile the bundle, install `build-essential`, `git`, and `gcc-mingw-w64-x86-64` on Debian 13, then run `make windows-install` in a clean checkout. The result is in `dist/wlua`. Use a separate checkout from any Linux build. To uninstall, remove the extracted `bin` from `PATH` and delete the extracted bundle.
 
 ## Quick start
 
@@ -103,7 +103,7 @@ Each example listens on `127.0.0.1:8081`. Run one at a time.
 | `cookies` | Setting and reading a cookie |
 | `skynet` | A native Skynet service and a periodic timer |
 
-The example guides include the source and `curl` commands. [English](https://github.com/hanxi/wlua-examples/blob/c1724ad43ae687542081ed780cf5177483a9365e/README.md) · [简体中文](https://github.com/hanxi/wlua-examples/blob/c1724ad43ae687542081ed780cf5177483a9365e/README_zh.md)
+The example guides include the source and `curl` commands. [English](https://github.com/hanxi/wlua-examples/blob/c3ec47fa1a7cf931d2bbde26fa66ffe9590e5cb7/README.md) · [简体中文](https://github.com/hanxi/wlua-examples/blob/c3ec47fa1a7cf931d2bbde26fa66ffe9590e5cb7/README_zh.md)
 
 To adopt a newer revision, run the following from the wlua repository root. Review the new revision, then commit the updated `examples` reference in wlua.
 

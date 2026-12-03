@@ -10,7 +10,7 @@ The root `wlua_cli.lua` CLI runs under Skynet’s bundled Lua and scaffolds apps
 
 - `make 3rd` initializes the submodules and builds Skynet and the native Lua modules. On Linux, install a C toolchain, Autoconf, and OpenSSL development headers.
 - `make` builds the dependencies and runs lint. `make check` runs Luacheck on project Lua files and excludes the dependency directories.
-- On Windows x64, run `make windows-install` in MSYS2 UCRT64 to stage the portable bundle. Run the staged `bin/wlua.cmd` from PowerShell or Command Prompt.
+- For Windows x64, run `make windows-install` on Debian 13 with `gcc-mingw-w64-x86-64` to stage the portable bundle. Run the staged `bin/wlua.cmd` from PowerShell or Command Prompt.
 - On Linux, `make install` builds and installs the framework and CLI. Set `WLUA_HOME` and `WLUA_BIN` to choose installation paths, and ensure the CLI directory is on your `PATH`.
 
 ## Coding Style

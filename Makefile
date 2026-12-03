@@ -69,11 +69,12 @@ uninstall:
 		"$(WLUA_HOME)/skynet/3rd/lua/lua" "$$entry" _uninstall "$(WLUA_HOME)" "$(WLUA_BIN)"; \
 	fi
 
-# Run from MSYS2 UCRT64 with a clean worktree or used only for Windows builds.
-WINDOWS_CC ?= gcc
-WINDOWS_AR ?= ar
-WINDOWS_RANLIB ?= ranlib
+# Cross-compile from Debian with the same x86-64 MinGW toolchain as Skynet.
+WINDOWS_CC ?= x86_64-w64-mingw32-gcc
+WINDOWS_AR ?= x86_64-w64-mingw32-ar
+WINDOWS_RANLIB ?= x86_64-w64-mingw32-ranlib
 WINDOWS_HOME ?= $(CURDIR)/dist/wlua
+WINDOWS_PACKAGER_DIR ?= $(CURDIR)/dist/host-tools
 WINDOWS_FLAGS = -std=gnu99 -O2 -shared -I"$(SKYNET_LUA_DIR)"
 WINDOWS_LUA_LIB = -L"$(SKYNET_LUA_DIR)" -llua54
 
@@ -89,4 +90,10 @@ windows:
 	cp 3rd/lua-rax/rax.lua lualib/rax.lua
 
 windows-install: windows
-	"$(SKYNET_LUA_DIR)/lua.exe" wlua_cli.lua _install "$(WINDOWS_HOME)"
+	mkdir -p "$(WINDOWS_PACKAGER_DIR)"
+	$(CC) -std=gnu99 -O2 -DLUA_USE_LINUX -I"$(CURDIR)/skynet/skynet-src" -Wl,-E -o "$(WINDOWS_PACKAGER_DIR)/lua" \
+		"$(SKYNET_LUA_DIR)/onelua.c" -lm -ldl
+	$(CC) -std=gnu99 -O2 -fPIC -shared -I"$(SKYNET_LUA_DIR)" -o "$(WINDOWS_PACKAGER_DIR)/wlua_os.so" src/wlua_os.c
+	WLUA_PACKAGER_MODULE="$(WINDOWS_PACKAGER_DIR)/wlua_os.so" "$(WINDOWS_PACKAGER_DIR)/lua" \
+		-e 'package.loaded.wlua_os = assert(package.loadlib(os.getenv("WLUA_PACKAGER_MODULE"), "luaopen_wlua_os"))()' \
+		wlua_cli.lua _install-windows "$(WINDOWS_HOME)"

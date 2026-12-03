@@ -30,36 +30,65 @@ jobs:
         run: make -j2 check test
 
 
-  windows:
-    name: Windows x64 / Skynet Lua 5.5
-    runs-on: windows-2025
+      - name: Run examples against this build
+        run: |
+          git submodule update --init examples
+          make -j2 install WLUA_HOME="$RUNNER_TEMP/wlua" WLUA_BIN="$RUNNER_TEMP/bin/wlua"
+          PATH="$RUNNER_TEMP/bin:$PATH" python3 examples/tests/smoke.py
+
+  windows-build:
+    name: Cross-compile Windows x64 on Debian
+    runs-on: ubuntu-24.04
+    container: debian:13
     steps:
+      - name: Install Debian cross-build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates git gcc-mingw-w64-x86-64 zip
+
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          install: git make mingw-w64-ucrt-x86_64-gcc
-
-      - name: Build portable bundle
-        shell: msys2 {0}
-        run: make -j2 windows-install WINDOWS_HOME=dist/wlua
-
-      - name: Archive and test from native Windows
-        shell: pwsh
+      - name: Build and archive portable bundle
         run: |
-          Compress-Archive -Path dist/wlua -DestinationPath wlua-windows-x64.zip
-          $extracted = Join-Path $env:RUNNER_TEMP 'wlua extracted bundle'
-          Expand-Archive wlua-windows-x64.zip -DestinationPath $extracted
-          ./tests/windows-smoke.ps1 -Package (Join-Path $extracted 'wlua')
+          make -j2 windows-install
+          cd dist
+          zip -qr ../wlua-windows-x64.zip wlua
 
       - uses: actions/upload-artifact@v4
         with:
           name: wlua-windows-x64
           path: wlua-windows-x64.zip
+          compression-level: 0
           if-no-files-found: error
+
+  windows:
+    name: Windows x64 / Skynet Lua 5.5
+    needs: windows-build
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wlua-windows-x64
+
+      - name: Test the bundle from native Windows
+        shell: pwsh
+        run: |
+          $extracted = Join-Path $env:RUNNER_TEMP 'wlua extracted bundle'
+          Expand-Archive wlua-windows-x64.zip -DestinationPath $extracted
+          ./tests/windows-smoke.ps1 -Package (Join-Path $extracted 'wlua')
+
+      - name: Run examples against the bundle
+        shell: pwsh
+        run: |
+          $env:PATH = "$(Join-Path $env:RUNNER_TEMP 'wlua extracted bundle/wlua/bin');$env:PATH"
+          python examples/tests/smoke.py
 
   publish-windows:
     if: startsWith(github.ref, 'refs/tags/v')

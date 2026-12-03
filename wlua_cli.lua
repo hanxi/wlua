@@ -157,13 +157,13 @@ local function run()
     elseif command == "version" or command == "--version" then
         print(version)
         return 0
-    elseif command == "_install" or command == "_uninstall" then
+    elseif command == "_install" or command == "_install-windows" or command == "_uninstall" then
         local installer = require "wlua.install"
         local destination = assert(arg[2], "missing install directory")
-        if command == "_install" then
-            installer.install(home, destination, arg[3])
-        else
+        if command == "_uninstall" then
             installer.uninstall(destination, arg[3])
+        else
+            installer.install(home, destination, arg[3], fs.windows or command == "_install-windows")
         end
         return 0
     elseif command == "new" then
