@@ -10,3 +10,5 @@
 /lualib/rax.lua
 .vscode
 tmp/
+
+/dist/

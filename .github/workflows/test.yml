@@ -3,6 +3,7 @@ name: Tests
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
 
@@ -27,3 +28,56 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         run: make -j2 check test
+
+
+  windows:
+    name: Windows x64 / Skynet Lua 5.5
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: git make mingw-w64-ucrt-x86_64-gcc
+
+      - name: Build portable bundle
+        shell: msys2 {0}
+        run: make -j2 windows-install WINDOWS_HOME=dist/wlua
+
+      - name: Archive and test from native Windows
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/wlua -DestinationPath wlua-windows-x64.zip
+          $extracted = Join-Path $env:RUNNER_TEMP 'wlua extracted bundle'
+          Expand-Archive wlua-windows-x64.zip -DestinationPath $extracted
+          ./tests/windows-smoke.ps1 -Package (Join-Path $extracted 'wlua')
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wlua-windows-x64
+          path: wlua-windows-x64.zip
+          if-no-files-found: error
+
+  publish-windows:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wlua-windows-x64
+      - name: Attach tested bundle to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" wlua-windows-x64.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" wlua-windows-x64.zip --verify-tag --generate-notes
+          fi

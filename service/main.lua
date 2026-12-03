@@ -2,11 +2,19 @@ local skynet = require "skynet.manager"
 local socket = require "skynet.socket"
 local config = require "config"
 local log = require "log"
+local control = require "wlua.control"
 
 local app_agents = {
     http = {},
     https = {},
 }
+
+local function open_agent(agents, protocol, agent_id)
+    local app_agent_start = config.get("wlua_app_agent_start", "app/main")
+    local agent = skynet.newservice(app_agent_start, protocol, agent_id)
+    agents[agent_id] = agent
+    skynet.call(agent, "lua", "open", protocol, agent_id)
+end
 
 local function start(protocol)
     local port_config_key = string.format("wlua_app_%s_port", protocol)
@@ -17,11 +25,9 @@ local function start(protocol)
     end
 
     local app_agent_cnt = config.get("wlua_app_agent_cnt", 3)
-    local app_agent_start = config.get("wlua_app_agent_start", "app/main")
     local agents = app_agents[protocol]
-    for agent_id = 1,app_agent_cnt do
-        agents[agent_id] = skynet.newservice(app_agent_start, protocol, agent_id)
-        skynet.call(agents[agent_id], "lua", "open", protocol, agent_id)
+    for agent_id = 1, app_agent_cnt do
+        open_agent(agents, protocol, agent_id)
     end
 
     local host_config_key = string.format("wlua_app_%s_host", protocol)
@@ -38,48 +44,75 @@ local function start(protocol)
     end)
 end
 
--- other skynet cmd
 local CMD = {}
-local function reload_agents(protocol, agents)
-    local app_agent_start = config.get("wlua_app_agent_start", "app/main")
-    for agent_id,agent in pairs(agents) do
-        log.info("Try to close agent. protocol:", protocol, ", agent_id:", agent_id)
-        skynet.send(agent, "lua", "close")
 
-        local new_agent = skynet.newservice(app_agent_start, protocol, agent_id)
-        skynet.call(new_agent, "lua", "open", protocol, agent_id)
-        agents[agent_id] = new_agent
-    end
-end
 function CMD.reload()
-    local cache = require "skynet.codecache"
-    cache.clear()
+    skynet.cache.clear()
+    local replacements = { http = {}, https = {} }
+    local ok, err = pcall(function()
+        for protocol, agents in pairs(app_agents) do
+            for agent_id in ipairs(agents) do
+                open_agent(replacements[protocol], protocol, agent_id)
+            end
+        end
+    end)
+    if not ok then
+        for _, agents in pairs(replacements) do
+            for _, agent in ipairs(agents) do
+                skynet.kill(agent)
+            end
+        end
+        error(err)
+    end
     for protocol, agents in pairs(app_agents) do
-        reload_agents(protocol, agents)
+        for agent_id, agent in ipairs(agents) do
+            agents[agent_id] = replacements[protocol][agent_id]
+            skynet.send(agent, "lua", "close")
+        end
     end
 end
 
-skynet.start(function()
+local function start_app()
     skynet.register(".main")
     local debug_port = config.get("wlua_debug_port")
     if debug_port then
         skynet.newservice("debug_console", debug_port)
     end
 
-    skynet.dispatch("lua", function(_, _, cmd, subcmd, ...)
-        local f = assert(CMD[cmd])
-        skynet.ret(skynet.pack(f(subcmd, ...)))
+    skynet.dispatch("lua", function(_, _, cmd, ...)
+        local handler = assert(CMD[cmd])
+        skynet.ret(skynet.pack(handler(...)))
     end)
 
     start("http")
-
-    if not pcall(require, "ltls.c") then
-        log.error("No ltls module, https is not supported")
-    else
+    if config.get("wlua_app_https_port") then
+        require "ltls.c"
         start("https")
     end
-
     log.info("Hello wlua.")
     config.dump_all_config()
-end)
+end
 
+skynet.start(function()
+    local instance = config.get("wlua_instance")
+    local ok, err = xpcall(function()
+        local instance_lock
+        if instance then
+            local native = require "wlua_os"
+            local fs = require "wlua.platform"
+            instance_lock = assert(native.lock(fs.dirname(instance) .. "/instance.lock"), "app is already running")
+        end
+        start_app()
+        if instance_lock then
+            control.serve(instance, instance_lock, {
+                reload = CMD.reload,
+                cutlog = function() assert(skynet.call(".log", "lua", "cutlog")) end,
+                stop = function() log.info("Stopping wlua") end,
+            })
+        end
+    end, debug.traceback)
+    if not ok then
+        log.error(err)
+        skynet.abort()
+    end
+end)

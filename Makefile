@@ -1,4 +1,4 @@
-.PHONY: all check test skynet 3rd lua-rax clean cleanall install uninstall
+.PHONY: all check test skynet 3rd lua-rax clean cleanall install uninstall windows windows-install
 
 SKYNET_LUA_DIR := $(CURDIR)/skynet/3rd/lua
 SKYNET_REVISION_FILE := luaclib/.skynet-revision
@@ -8,7 +8,7 @@ LUACHECK ?= luacheck
 
 all: 3rd check
 
-3rd: skynet
+3rd: skynet luaclib/wlua_os.so
 	$(MAKE) -C 3rd/lua-cjson install LUA_VERSION=5.5 LUA_INCLUDE_DIR="$(SKYNET_LUA_DIR)" DESTDIR=../.. LUA_CMODULE_DIR=./luaclib CC='$(CC) -std=gnu99'
 	$(MAKE) lua-rax
 
@@ -39,17 +39,22 @@ cleanall: clean
 	cd 3rd/lua-rax && make clean
 	cd skynet && make cleanall
 
-check:
-	$(LUACHECK) lualib service demo tests --exclude-files lualib/rax.lua --ignore 212/self
+luaclib/wlua_os.so: src/wlua_os.c | skynet
+	mkdir -p luaclib
+	$(CC) -std=gnu99 -Wall -Wextra -O2 -fPIC -shared -I"$(SKYNET_LUA_DIR)" -o $@ $<
 
-WLUA_BIN := /usr/local/bin/wlua
-WLUA_HOME := /usr/local/wlua
+check:
+	$(LUACHECK) wlua_cli.lua lualib service templates tests --exclude-files lualib/rax.lua --ignore 212/self
+
+WLUA_BIN ?= /usr/local/bin/wlua
+WLUA_HOME ?= /usr/local/wlua
 install: 3rd
-	bash install.sh $(WLUA_BIN) $(WLUA_HOME)
+	"$(SKYNET_LUA_DIR)/lua" wlua_cli.lua _install "$(WLUA_HOME)" "$(WLUA_BIN)"
 
 test: 3rd
 	"$(SKYNET_LUA_DIR)/lua" -e 'assert(_VERSION == "Lua 5.5")'
-	find lualib service demo tests -name '*.lua' -exec "$(SKYNET_LUA_DIR)/luac" -p {} +
+	"$(SKYNET_LUA_DIR)/luac" -p wlua_cli.lua
+	find lualib service templates tests -name '*.lua' -exec "$(SKYNET_LUA_DIR)/luac" -p {} +
 	@set -e; for test in tests/*.test.lua; do \
 		LUA_PATH='tests/?.lua;lualib/?.lua;skynet/lualib/?.lua;;' LUA_CPATH='luaclib/?.so;;' \
 			"$(SKYNET_LUA_DIR)/lua" "$$test"; \
@@ -58,5 +63,30 @@ test: 3rd
 	bash tests/smoke.sh
 
 uninstall:
-	rm -f $(WLUA_BIN)
-	rm -rf $(WLUA_HOME)
+	@if [ -f "$(WLUA_HOME)/.wlua-install" ]; then \
+		entry="$(WLUA_HOME)/wlua_cli.lua"; \
+		if [ ! -f "$$entry" ]; then entry="$(WLUA_HOME)/wlua"; fi; \
+		"$(WLUA_HOME)/skynet/3rd/lua/lua" "$$entry" _uninstall "$(WLUA_HOME)" "$(WLUA_BIN)"; \
+	fi
+
+# Run from MSYS2 UCRT64 with a clean worktree or used only for Windows builds.
+WINDOWS_CC ?= gcc
+WINDOWS_AR ?= ar
+WINDOWS_RANLIB ?= ranlib
+WINDOWS_HOME ?= $(CURDIR)/dist/wlua
+WINDOWS_FLAGS = -std=gnu99 -O2 -shared -I"$(SKYNET_LUA_DIR)"
+WINDOWS_LUA_LIB = -L"$(SKYNET_LUA_DIR)" -llua54
+
+windows:
+	git submodule update --init skynet 3rd/lua-cjson 3rd/lua-rax
+	$(MAKE) -C skynet mingw CC="$(WINDOWS_CC)" AR="$(WINDOWS_AR)" RANLIB="$(WINDOWS_RANLIB)"
+	mkdir -p luaclib
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -o luaclib/wlua_os.so src/wlua_os.c $(WINDOWS_LUA_LIB)
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DDISABLE_INVALID_NUMBERS -Wl,--export-all-symbols \
+		-o luaclib/cjson.so 3rd/lua-cjson/lua_cjson.c 3rd/lua-cjson/strbuf.c 3rd/lua-cjson/fpconv.c $(WINDOWS_LUA_LIB)
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -Wl,--export-all-symbols \
+		-o luaclib/rax.so 3rd/lua-rax/lua_rax.c 3rd/lua-rax/rax.c $(WINDOWS_LUA_LIB)
+	cp 3rd/lua-rax/rax.lua lualib/rax.lua
+
+windows-install: windows
+	"$(SKYNET_LUA_DIR)/lua.exe" wlua_cli.lua _install "$(WINDOWS_HOME)"

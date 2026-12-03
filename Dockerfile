@@ -6,7 +6,8 @@ RUN apt-get update && apt-get install -y \
     git libssl-dev build-essential autoconf && \
     rm -rf /var/lib/apt/lists/* && \
     apt-get clean && \
-    cd /wlua && make install WLUA_BIN=/usr/bin/wlua
+    cd /wlua && make install WLUA_BIN=/usr/bin/wlua && \
+    /usr/bin/wlua version
 
 FROM ubuntu:22.04
 
