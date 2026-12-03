@@ -103,7 +103,7 @@ Each example listens on `127.0.0.1:8081`. Run one at a time.
 | `cookies` | Setting and reading a cookie |
 | `skynet` | A native Skynet service and a periodic timer |
 
-The example guides include the source and `curl` commands. [English](https://github.com/hanxi/wlua-examples/blob/c3ec47fa1a7cf931d2bbde26fa66ffe9590e5cb7/README.md) · [简体中文](https://github.com/hanxi/wlua-examples/blob/c3ec47fa1a7cf931d2bbde26fa66ffe9590e5cb7/README_zh.md)
+The example guides include the source and `curl` commands. [English](https://github.com/hanxi/wlua-examples/blob/a310f693bf6f3501c77b4496e60c7e748af4f373/README.md) · [简体中文](https://github.com/hanxi/wlua-examples/blob/a310f693bf6f3501c77b4496e60c7e748af4f373/README_zh.md)
 
 To adopt a newer revision, run the following from the wlua repository root. Review the new revision, then commit the updated `examples` reference in wlua.
 

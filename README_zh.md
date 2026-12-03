@@ -103,7 +103,7 @@ wlua stop
 | `cookies` | 设置与读取 Cookie |
 | `skynet` | 原生 Skynet 服务与周期定时任务 |
 
-示例指南提供源码入口和可运行的 `curl` 命令。[简体中文](https://github.com/hanxi/wlua-examples/blob/c3ec47fa1a7cf931d2bbde26fa66ffe9590e5cb7/README_zh.md) · [English](https://github.com/hanxi/wlua-examples/blob/c3ec47fa1a7cf931d2bbde26fa66ffe9590e5cb7/README.md)
+示例指南提供源码入口和可运行的 `curl` 命令。[简体中文](https://github.com/hanxi/wlua-examples/blob/a310f693bf6f3501c77b4496e60c7e748af4f373/README_zh.md) · [English](https://github.com/hanxi/wlua-examples/blob/a310f693bf6f3501c77b4496e60c7e748af4f373/README.md)
 
 维护者可在 wlua 仓库根目录执行以下命令更新示例，核对新版本后在 wlua 提交更新后的 `examples` 引用。
 

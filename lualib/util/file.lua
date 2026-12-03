@@ -52,16 +52,10 @@ local function read_filecache(_, filepath)
     end
     local fpath = static_root_path .. filepath
     log.debug("read_filecache. fpath:", fpath)
-    local f = iopen(fpath)
-    if f then
-        local content = f:read "a"
-        f:close()
-		if content then
-			local mimetype = via_content(content, filepath)
-			filecache[filepath] = { content, mimetype }
-		else
-			filecache[filepath] = {}
-		end
+    local content = M.get_content(fpath)
+    if content then
+        local mimetype = via_content(content, filepath)
+        filecache[filepath] = { content, mimetype }
     else
         filecache[filepath] = {}
     end
